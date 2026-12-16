@@ -1,0 +1,13 @@
+{
+  "name": "bairwa-ai",
+  "version": "1.0.0",
+  "description": "Bairwa AI Assistant",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "openai": "^7.74.0"
+  }
+}

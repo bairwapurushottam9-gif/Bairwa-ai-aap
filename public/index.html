@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10152b">
+<title>Bairwa AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #10152b;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding-bottom: 95px;
+}
+
+header {
+  padding: 18px;
+  background: #191f3d;
+  font-size: 24px;
+  font-weight: bold;
+  border-bottom: 1px solid #343b60;
+}
+
+header span { color: #a99aff; }
+
+nav {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  background: #191f3d;
+}
+
+nav button {
+  flex: 1;
+  padding: 12px 5px;
+  border: 0;
+  border-radius: 10px;
+  background: #30395e;
+  color: white;
+  font-size: 14px;
+}
+
+nav button.active { background: #8069ed; }
+
+.page { display: none; }
+.page.active { display: block; }
+
+#chat {
+  min-height: 45vh;
+  padding: 15px;
+  overflow-y: auto;
+}
+
+.welcome {
+  text-align: center;
+  padding: 45px 10px;
+}
+
+.logo {
+  font-size: 55px;
+  color: #a99aff;
+}
+
+h2 { color: #a99aff; }
+
+.message {
+  max-width: 88%;
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.user {
+  background: #6654d9;
+  margin-left: auto;
+}
+
+.bot { background: #20294b; }
+
+.name {
+  font-size: 12px;
+  opacity: .7;
+  margin-bottom: 5px;
+}
+
+.chat-footer {
+  display: flex;
+  gap: 7px;
+  padding: 10px;
+  background: #191f3d;
+  position: sticky;
+  bottom: 0;
+}
+
+input, textarea {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #596184;
+  border-radius: 12px;
+  background: #10152b;
+  color: white;
+  font-size: 16px;
+}
+
+.chat-footer input { flex: 1; }
+
+button {
+  cursor: pointer;
+}
+
+.chat-footer button,
+.action-button {
+  border: 0;
+  border-radius: 12px;
+  background: #8069ed;
+  color: white;
+  padding: 11px;
+  font-size: 16px;
+}
+
+.editor {
+  margin: 16px;
+  padding: 18px;
+  background: #191f3d;
+  border: 1px solid #343b60;
+  border-radius: 18px;
+}
+
+.upload-area {
+  border: 2px dashed #8069ed;
+  border-radius: 15px;
+  padding: 25px 12px;
+  text-align: center;
+  margin: 15px 0;
+}
+
+.upload-area label {
+  display: block;
+  color: #c3b8ff;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+#photoInput { display: none; }
+
+#preview {
+  display: none;
+  width: 100%;
+  max-height: 350px;
+  object-fit: contain;
+  margin-top: 15px;
+  border-radius: 12px;
+  background: #10152b;
+}
+
+#editPrompt {
+  width: 100%;
+  min-height: 100px;
+  resize: vertical;
+  margin: 12px 0;
+}
+
+.editor-buttons {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.editor-buttons button {
+  flex: 1;
+  min-width: 120px;
+}
+
+.note {
+  color: #c0c5dc;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+body.dark {
+  background: #151515;
+  color: white;
+}
+
+body.dark header,
+body.dark nav,
+body.dark .chat-footer,
+body.dark .editor {
+  background: #242424;
+}
+
+@media(max-width: 500px) {
+  nav button { font-size: 12px; }
+  .chat-footer { flex-wrap: wrap; }
+  .chat-footer input { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<header>BAIRWA <span>AI</span></header>
+
+<nav>
+  <button id="chatTab" class="active">💬 Chat</button>
+  <button id="photoTab">🖼️ Photo Editor</button>
+</nav>
+
+<!-- CHAT PAGE -->
+<section id="chatPage" class="page active">
+
+  <div id="chat">
+    <div class="welcome" id="welcome">
+      <div class="logo">✦</div>
+      <h2>नमस्ते! 👋</h2>
+      <h3>मैं Bairwa AI हूँ</h3>
+      <p>आपका अपना AI Assistant</p>
+    </div>
+  </div>
+
+  <div class="chat-footer">
+    <button id="newChat">＋</button>
+    <input id="input" placeholder="यहाँ सवाल लिखें..." autocomplete="off">
+    <button id="send">➤</button>
+    <button id="voiceInput">🎤</button>
+    <button id="voiceOutput">🔊</button>
+    <button id="clearChat">🗑️</button>
+    <button id="darkMode">🌙</button>
+  </div>
+
+</section>
+
+<!-- PHOTO EDITOR PAGE -->
+<section id="photoPage" class="page">
+
+  <div class="editor">
+    <h2>🖼️ Bairwa AI Photo Editor</h2>
+    <p>अपनी फोटो चुनो और बताओ कि उसमें क्या बदलाव चाहिए।</p>
+
+    <div class="upload-area">
+      <label for="photoInput">
+        <div style="font-size:40px">📷</div>
+        <strong>फोटो अपलोड करें</strong>
+        <p class="note">यहाँ क्लिक करके Gallery से फोटो चुनें</p>
+      </label>
+
+      <input
+        type="file"
+        id="photoInput"
+        accept="image/*"
+      >
+
+      <img id="preview" alt="आपकी चुनी हुई फोटो">
+    </div>
+
+    <label for="editPrompt">फोटो में क्या बदलाव करना है?</label>
+
+    <textarea
+      id="editPrompt"
+      placeholder="उदाहरण: इसका बैकग्राउंड पहाड़ों वाला कर दो..."
+    ></textarea>
+
+    <div class="editor-buttons">
+      <button class="action-button" id="editButton">
+        ✨ AI से Edit करें
+      </button>
+
+      <button class="action-button" id="removePhoto"
+        style="background:#454d70">
+        फोटो हटाएँ
+      </button>
+    </div>
+
+    <p class="note" id="editorStatus">
+      फोटो अपलोड और Preview तैयार है। असली AI Editing API जोड़ना अभी बाकी है।
+    </p>
+  </div>
+
+</section>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const send = document.getElementById("send");
+
+function addMessage(text, type, save = true) {
+  if (save) {
+    const history = JSON.parse(
+      localStorage.getItem("bairwa_history") || "[]"
+    );
+
+    history.push({text, type});
+
+    localStorage.setItem(
+      "bairwa_history",
+      JSON.stringify(history)
+    );
+  }
+
+  const welcome = document.getElementById("welcome");
+  if (welcome) welcome.remove();
+
+  const box = document.createElement("div");
+  box.className = "message " + type;
+
+  const name = document.createElement("div");
+  name.className = "name";
+  name.textContent = type === "user" ? "आप" : "Bairwa AI";
+
+  const content = document.createElement("div");
+  content.textContent = text;
+
+  box.append(name, content);
+  chat.appendChild(box);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function loadHistory() {
+  const history = JSON.parse(
+    localStorage.getItem("bairwa_history") || "[]"
+  );
+
+  history.forEach(item => {
+    addMessage(item.text, item.type, false);
+  });
+}
+
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  addMessage(text, "user");
+  input.value = "";
+  input.focus();
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({message: text})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI से जवाब नहीं मिला।");
+    }
+
+    addMessage(data.reply, "bot");
+    speakAnswer(data.reply);
+
+  } catch (error) {
+    addMessage(
+      "माफ़ कीजिए, AI से संपर्क नहीं हो पाया। " + error.message,
+      "bot"
+    );
+  }
+}
+
+send.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") sendMessage();
+});
+
+document.getElementById("newChat").addEventListener("click", function() {
+  localStorage.removeItem("bairwa_history");
+  location.reload();
+});
+
+document.getElementById("clearChat").addEventListener("click", function() {
+  if (confirm("क्या आप पूरी Chat History मिटाना चाहते हैं?")) {
+    localStorage.removeItem("bairwa_history");
+    location.reload();
+  }
+});
+
+loadHistory();
+
+/* Voice Output */
+let voiceEnabled = true;
+
+function speakAnswer(text) {
+  if (!voiceEnabled || !("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "hi-IN";
+  speech.rate = 1;
+
+  window.speechSynthesis.speak(speech);
+}
+
+document.getElementById("voiceOutput").addEventListener("click", function() {
+  voiceEnabled = !voiceEnabled;
+  this.textContent = voiceEnabled ? "🔊" : "🔇";
+
+  if (!voiceEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+});
+
+/* Voice Input */
+let recognition = null;
+let listening = false;
+
+document.getElementById("voiceInput").addEventListener("click", function() {
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert("Chrome में Voice Input उपलब्ध नहीं है।");
+    return;
+  }
+
+  if (listening) return;
+
+  recognition = new Recognition();
+  recognition.lang = "hi-IN";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+
+  listening = true;
+  this.textContent = "🎙️";
+
+  recognition.onresult = function(event) {
+    input.value = event.results[0][0].transcript;
+    sendMessage();
+  };
+
+  recognition.onerror = function(event) {
+    console.log("Voice Error:", event.error);
+
+    if (event.error !== "aborted") {
+      alert("Voice Error: " + event.error);
+    }
+  };
+
+  recognition.onend = function() {
+    listening = false;
+    document.getElementById("voiceInput").textContent = "🎤";
+  };
+
+  try {
+    recognition.start();
+  } catch (error) {
+    listening = false;
+    this.textContent = "🎤";
+    alert(error.message);
+  }
+});
+
+/* Dark Mode */
+const darkButton = document.getElementById("darkMode");
+
+if (localStorage.getItem("bairwa_dark") === "yes") {
+  document.body.classList.add("dark");
+  darkButton.textContent = "☀️";
+}
+
+darkButton.addEventListener("click", function() {
+  document.body.classList.toggle("dark");
+
+  const enabled = document.body.classList.contains("dark");
+
+  localStorage.setItem(
+    "bairwa_dark",
+    enabled ? "yes" : "no"
+  );
+
+  this.textContent = enabled ? "☀️" : "🌙";
+});
+
+/* Page Switching */
+const chatTab = document.getElementById("chatTab");
+const photoTab = document.getElementById("photoTab");
+
+chatTab.addEventListener("click", function() {
+  document.getElementById("chatPage").classList.add("active");
+  document.getElementById("photoPage").classList.remove("active");
+
+  chatTab.classList.add("active");
+  photoTab.classList.remove("active");
+});
+
+photoTab.addEventListener("click", function() {
+  document.getElementById("photoPage").classList.add("active");
+  document.getElementById("chatPage").classList.remove("active");
+
+  photoTab.classList.add("active");
+  chatTab.classList.remove("active");
+});
+
+/* Photo Upload and Preview */
+const photoInput = document.getElementById("photoInput");
+const preview = document.getElementById("preview");
+const editorStatus = document.getElementById("editorStatus");
+
+let selectedPhotoURL = null;
+
+photoInput.addEventListener("change", function() {
+  const file = this.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("कृपया फोटो फ़ाइल चुनें।");
+    this.value = "";
+    return;
+  }
+
+  if (selectedPhotoURL) {
+    URL.revokeObjectURL(selectedPhotoURL);
+  }
+
+  selectedPhotoURL = URL.createObjectURL(file);
+
+  preview.src = selectedPhotoURL;
+  preview.style.display = "block";
+
+  editorStatus.textContent =
+    "फोटो सफलतापूर्वक चुनी गई है। अब अपना Editing निर्देश लिखें।";
+});
+
+/* Clear Photo */
+document.getElementById("removePhoto").addEventListener("click", function() {
+  photoInput.value = "";
+  preview.removeAttribute("src");
+  preview.style.display = "none";
+
+  if (selectedPhotoURL) {
+    URL.revokeObjectURL(selectedPhotoURL);
+    selectedPhotoURL = null;
+  }
+
+  editorStatus.textContent = "फोटो हटा दी गई है।";
+});
+
+/* AI Editing - API not connected yet */
+document.getElementById("editButton").addEventListener("click", function() {
+  const file = photoInput.files[0];
+  const prompt = document.getElementById("editPrompt").value.trim();
+
+  if (!file) {
+    alert("पहले Gallery से फोटो चुनें।");
+    return;
+  }
+
+  if (!prompt) {
+    alert("फोटो में क्या बदलाव चाहिए, वह लिखें।");
+    return;
+  }
+
+  alert(
+    "फोटो और Editing निर्देश तैयार हैं। " +
+    "असली AI Photo Editing API अभी जोड़नी बाकी है।"
+  );
+});
+</script>
+
+</body>
+</html>
