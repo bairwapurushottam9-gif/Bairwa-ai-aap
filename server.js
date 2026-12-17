@@ -7,11 +7,17 @@ const path = require("path");
 const OpenAI = require("openai");
 
 const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  baseURL: process.env.OPENAI_BASE_URL
+  apiKey: process.env.OPENAI_API_KEY
 });
 
 const server = http.createServer((req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    return res.end();
+  }
+
   if (req.method === "GET" && req.url === "/") {
     const file = fs.readFileSync(
       path.join(__dirname, "public", "index.html")
@@ -20,16 +26,13 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8"
     });
-
     return res.end(file);
   }
 
   if (req.method === "POST" && req.url === "/api/chat") {
     let body = "";
 
-    req.on("data", chunk => {
-      body += chunk;
-    });
+    req.on("data", chunk => body += chunk);
 
     req.on("end", async () => {
       try {
@@ -37,62 +40,45 @@ const server = http.createServer((req, res) => {
         const message = String(data.message || "").trim();
 
         if (!message) {
-          res.writeHead(400, {
-            "Content-Type": "application/json; charset=utf-8"
-          });
+          res.writeHead(400);
           return res.end(JSON.stringify({
             error: "सवाल खाली है।"
           }));
         }
 
-        if (!process.env.OPENAI_API_KEY) {
-          throw new Error("API_KEY_MISSING");
-        }
-
         const response = await client.chat.completions.create({
-          model: "openai/gpt-oss-20b",
-
+          model: "gpt-4.1-mini",
           messages: [
             {
               role: "system",
-              content: "तुम Bairwa AI हो। सरल हिंदी में जवाब दो। इंटरनेट से मिली जानकारी का सार बताओ और अंत में स्रोतों के पूरे HTTPS लिंक अलग-अलग पंक्तियों में दो। स्रोत या लिंक खुद से मत बनाना।"
+              content: "तुम Bairwa AI हो। सरल और स्वाभाविक हिंदी में जवाब दो। यूजर जिस भाषा में सवाल करे, उसी भाषा में जवाब दो।"
             },
             {
               role: "user",
               content: message
             }
           ],
-
-          tools: [
-            {
-              type: "browser_search"
-            }
-          ],
-
-          tool_choice: "auto",          reasoning_effort: "low",
-          max_completion_tokens: 2048,
-          stream: false
+          max_completion_tokens: 1024
         });
-
-        const reply = response.choices[0].message.content;
 
         res.writeHead(200, {
           "Content-Type": "application/json; charset=utf-8"
         });
 
         res.end(JSON.stringify({
-          reply: reply || "जवाब नहीं मिला।"
+          reply: response.choices[0].message.content
         }));
 
       } catch (error) {
-        console.error("AI request failed:", error.message);
+        console.error("AI request failed:", error.status, error.message);
 
         res.writeHead(500, {
           "Content-Type": "application/json; charset=utf-8"
         });
 
         res.end(JSON.stringify({
-          error: "AI से जवाब नहीं मिला। API Key, इंटरनेट या Search सुविधा जाँचें।"
+          error: "AI से जवाब नहीं मिला।",
+          reply: "माफ़ कीजिए, अभी AI से संपर्क नहीं हो पाया।"
         }));
       }
     });
@@ -108,5 +94,6 @@ const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("BAIRWA AI is running!");
-  console.log("Port: " + PORT);
+  console.log("Port:", PORT);
 });
+
