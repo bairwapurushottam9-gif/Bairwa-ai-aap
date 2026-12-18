@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const http = require("http");
@@ -7,11 +6,14 @@ const path = require("path");
 const OpenAI = require("openai");
 
 const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
+  apiKey: process.env.OPENAI_API_KEY,
+  baseURL: process.env.OPENAI_BASE_URL || "https://openrouter.ai/api/v1"
 });
 
 const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
@@ -22,7 +24,6 @@ const server = http.createServer((req, res) => {
     const file = fs.readFileSync(
       path.join(__dirname, "public", "index.html")
     );
-
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8"
     });
@@ -47,7 +48,7 @@ const server = http.createServer((req, res) => {
         }
 
         const response = await client.chat.completions.create({
-          model: "gpt-4.1-mini",
+          model: process.env.OPENAI_MODEL || "openai/gpt-oss-20b",
           messages: [
             {
               role: "system",
@@ -58,7 +59,7 @@ const server = http.createServer((req, res) => {
               content: message
             }
           ],
-          max_completion_tokens: 1024
+          max_tokens: 1024
         });
 
         res.writeHead(200, {
@@ -96,4 +97,3 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log("BAIRWA AI is running!");
   console.log("Port:", PORT);
 });
-
